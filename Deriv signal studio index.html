@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deriv Signal Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e1b;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#111b30;border-bottom:1px solid #263752}
+h1{font-size:23px;color:#40d9e8;margin:0}
+small{color:#9aabc2}
+main{padding:18px;max-width:850px;margin:auto}
+.card{background:#111c30;border:1px solid #263752;border-radius:15px;padding:18px;margin:15px 0}
+h2{font-size:17px;color:#40d9e8}
+select,button{width:100%;padding:14px;border-radius:9px;margin:8px 0;background:#1d2b45;color:white;border:1px solid #40516d}
+button{background:linear-gradient(90deg,#165de8,#16b9d0);font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#1a2941;padding:14px;border-radius:10px}
+.stat strong{display:block;font-size:20px;margin-top:8px}
+.status{color:#35dba0}
+footer{text-align:center;padding:25px;color:#91a2bc}
+</style>
+</head>
+<body>
+<header>
+<h1>DERIV SIGNAL STUDIO</h1>
+<small>LIVE DIGITS ANALYSIS PLATFORM</small>
+</header>
+<main>
+<div class="card">
+<h2>MARKET SCANNER</h2>
+<p class="status">● Scanner interface ready</p>
+<select id="market">
+<option value="">Select synthetic index</option>
+<option>Volatility 10 Index</option>
+<option>Volatility 25 Index</option>
+<option>Volatility 50 Index</option>
+<option>Volatility 75 Index</option>
+<option>Volatility 100 Index</option>
+</select>
+<button onclick="alert('Live market connection will be added in the next development stage.')">CONNECT TO DERIV</button>
+</div>
+<div class="card">
+<h2>DIGITS SIGNAL ENGINE</h2>
+<div class="grid">
+<div class="stat">OVER<strong>Over</strong></div>
+<div class="stat">UNDER<strong>Under</strong></div>
+<div class="stat">MATCHES<strong>Matches</strong></div>
+<div class="stat">DIFFERS<strong>Differs</strong></div>
+<div class="stat">EVEN<strong>Even</strong></div>
+<div class="stat">ODD<strong>Odd</strong></div>
+</div>
+</div>
+<div class="card">
+<h2>SCANNER STATUS</h2>
+<p>Live ticks: Waiting for connection</p>
+<p>Signals: Not started</p>
+<p>Automated trading: Disabled</p>
+</div>
+<footer>DERIV SIGNAL STUDIO · MARKET ANALYSIS</footer>
+</main>
+</body>
+</html>
+  
