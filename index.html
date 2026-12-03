@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deriv Signal Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e1b;color:white;font-family:Arial}
+header{padding:20px;background:#111b30;border-bottom:1px solid #263752}
+h1{color:#40d9e8;font-size:23px;margin:0}
+main{padding:16px;max-width:900px;margin:auto}
+.card{background:#111c30;border:1px solid #263752;border-radius:14px;padding:17px;margin:14px 0}
+h2{font-size:17px;color:#40d9e8}
+button,select{width:100%;padding:13px;border-radius:9px;margin:7px 0;background:#1d2b45;color:white;border:1px solid #40516d}
+button{background:#087cce;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#1a2941;padding:13px;border-radius:9px}
+.stat strong{display:block;font-size:23px;margin-top:8px}
+.good{color:#35dba0}
+.muted{color:#9aabc2;font-size:13px}
+#digits{display:flex;flex-wrap:wrap;gap:7px}
+.digit{background:#253653;padding:10px;border-radius:7px;font-weight:bold}
+#log{font-size:12px;color:#9aabc2;max-height:120px;overflow:auto}
+</style>
+</head>
+<body>
+<header>
+<h1>DERIV SIGNAL STUDIO</h1>
+<p class="muted">LIVE SYNTHETIC INDICES SCANNER</p>
+<p id="connection" class="muted">● Disconnected</p>
+</header>
+<main>
+<div class="card">
+<h2>MARKET CONNECTION</h2>
+<button id="connect">CONNECT TO DERIV</button>
+<p id="marketStatus" class="muted">Waiting for connection</p>
+<select id="market">
+<option value="">Connect to load markets</option>
+</select>
+<button id="subscribe">START LIVE SCANNING</button>
+<button id="stop" style="background:#9b303d">STOP SCANNING</button>
+</div>
+
+<div class="card">
+<h2>LIVE MARKET PRICE</h2>
+<div class="grid">
+<div class="stat">Selected market<strong id="symbol">--</strong></div>
+<div class="stat">Latest price<strong id="price">--</strong></div>
+<div class="stat">Last digit<strong id="lastDigit">--</strong></div>
+<div class="stat">Ticks received<strong id="tickCount">0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>LIVE LAST DIGITS</h2>
+<div id="digits"><span class="muted">Waiting for ticks...</span></div>
+</div>
+
+<div class="card">
+<h2>DIGIT ANALYSIS</h2>
+<div class="grid">
+<div class="stat">EVEN<strong id="even">0</strong></div>
+<div class="stat">ODD<strong id="odd">0</strong></div>
+<div class="stat">MOST FREQUENT<strong id="frequent">--</strong></div>
+<div class="stat">LEAST FREQUENT<strong id="rare">--</strong></div>
+</div>
+<p class="muted">Frequency describes observed history, not a prediction or guarantee of the next digit.</p>
+</div>
+
+<div class="card">
+<h2>CONNECTION LOG</h2>
+<div id="log">No connection events yet.</div>
+</div>
+<footer class="muted" style="text-align:center;padding:20px">
+DERIV SIGNAL STUDIO · MARKET ANALYSIS
+</footer>
+</main>
+
+<script>
+const APP_ID = "PASTE_YOUR_APP_ID_HERE";
+const connectionText=document.getElementById("connection");
+const market=document.getElementById("market");
+const log=document.getElementById("log");
+let ws=null, active=[], digits=[], count=0;
+
+function message(text){
+ log.innerHTML=text+"<br>"+log.innerHTML;
+}
+function connect(){
+ if(APP_ID==="358exXVRuTD8wzSHLRyTv"){
+  alert("Add your Deriv App ID in the code first.");
+  return;
+ }
+ if(ws) ws.close();
+ connectionText.textContent="● Connecting...";
+ ws=new WebSocket(
+ "wss://ws.derivws.com/websockets/v3?app_id="+encodeURIComponent(APP_ID)
+ );
+ ws.onopen=()=>{
+  connectionText.textContent="● Connected";
+  connectionText.className="good";
+  marketStatus.textContent="Loading available markets...";
+  message("Connected to Deriv.");
+  ws.send(JSON.stringify({
+   active_symbols:"full",
+   product_type:"basic",
+   req_id:1
+  }));
+ };
+ ws.onmessage=(event)=>{
+  const data=JSON.parse(event.data);
+  if(data.error){
+   message("API error: "+data.error.message);
+   marketStatus.textContent=data.error.message;
+   return;
+  }
+  if(data.msg_type==="active_symbols"){
+   active=(data.active_symbols||[]).filter(x=>
+    x.market==="synthetic_index"
+   );
+   market.innerHTML='<option value="">Choose a synthetic index</option>';
+   active.forEach(x=>{
+    const option=document.createElement("option");
+    option.value=x.symbol;
+    option.textContent=x.display_name+" ("+x.symbol+")";
+    market.appendChild(option);
+   });
+   marketStatus.textContent=active.length+
+    " synthetic markets found.";
+   message("Markets loaded: "+active.length);
+  }
+  if(data.msg_type==="tick"){
+   const tick=data.tick;
+   const info=active.find(x=>x.symbol===tick.symbol);
+   const decimals=info && Number.isInteger(info.pip)?
+    info.pip:2;
+   const formatted=Number(tick.quote).toFixed(decimals);
+   const digit=Number(formatted.slice(-1));
+   count++;
+   digits.push(digit);
+   if(digits.length>100)digits.shift();
+   document.getElementById("symbol").textContent=tick.symbol;
+   document.getElementById("price").textContent=formatted;
+   document.getElementById("lastDigit").textContent=digit;
+   document.getElementById("tickCount").textContent=count;
+   render();
+  }
+ };
+ ws.onerror=()=>{
+  connectionText.textContent="● Connection error";
+  message("Connection error. Check internet and App ID.");
+ };
+ ws.onclose=()=>{
+  connectionText.textContent="● Disconnected";
+  message("Connection closed.");
+ };
+}
+function render(){
+ document.getElementById("digits").innerHTML=
+ digits.slice().reverse().map(d=>
+ '<span class="digit">'+d+'</span>'
+ ).join("");
+ const freq=Array(10).fill(0);
+ digits.forEach(d=>freq[d]++);
+ document.getElementById("even").textContent=
+ digits.filter(d=>d%2===0).length;
+ document.getElementById("odd").textContent=
+ digits.filter(d=>d%2!==0).length;
+ document.getElementById("frequent").textContent=
+ digits.length?freq.indexOf(Math.max(...freq)):"--";
+ document.getElementById("rare").textContent=
+ digits.length?freq.indexOf(Math.min(...freq)):"--";
+}
+function subscribe(){
+ if(!ws||ws.readyState!==1){
+  alert("Connect to Deriv first.");
+  return;
+ }
+ if(!market.value){
+  alert("Select a market first.");
+  return;
+ }
+ digits=[];count=0;render();
+ ws.send(JSON.stringify({
+  ticks:market.value,
+  subscribe:1
+ }));
+ message("Scanning "+market.value);
+}
+function stop(){
+ if(ws&&ws.readyState===1){
+  ws.send(JSON.stringify({forget_all:"ticks"}));
+  message("Tick subscriptions stopped.");
+ }
+}
+document.getElementById("connect").onclick=connect;
+document.getElementById("subscribe").onclick=subscribe;
+document.getElementById("stop").onclick=stop;
+</script>
+</body>
+  </html>
+  
